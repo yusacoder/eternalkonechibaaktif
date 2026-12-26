@@ -265,8 +265,11 @@
         console.error("Profil ayarları yüklenemedi:", error);
       })
       .then(function () {
-        renderHero();
-        renderSocials();
+        return window.EternalCMS.read().then(function(content){
+          window.EternalCMS.applyKone(DATA, content);
+          renderHero();
+          renderSocials();
+        });
       });
   }
 
@@ -280,3 +283,4 @@
   });
 
 })();
+
