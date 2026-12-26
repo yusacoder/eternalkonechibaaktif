@@ -104,10 +104,6 @@
         if (fallbackEl) fallbackEl.hidden = false;
       };
 
-      logoEl.hidden = true;
-
-      if (fallbackEl) fallbackEl.hidden = false;
-
       if (logo) {
         // Instagram profil adresini avatar servisine dönüştür.
         var instagram = logo.match(
@@ -121,7 +117,15 @@
         }
 
         logoEl.referrerPolicy = "no-referrer";
-        logoEl.src = logo;
+        // Late name/bio updates must not hide or re-request the unchanged avatar.
+        if (logoEl.getAttribute("src") !== logo) {
+          logoEl.hidden = true;
+          if (fallbackEl) fallbackEl.hidden = false;
+          logoEl.src = logo;
+        }
+      } else {
+        logoEl.hidden = true;
+        if (fallbackEl) fallbackEl.hidden = false;
       }
     }
 
@@ -234,6 +238,7 @@
 
   /* DATA.JSON PROFİL AYARLARI */
   function loadProfileConfig() {
+    var approved = window.EternalCMS.read(); // Keep original profile and links visible while CMS responds.
     fetch(new URL("data.json", document.baseURI).href, {
       cache: "no-store"
     })
@@ -265,10 +270,13 @@
         console.error("Profil ayarları yüklenemedi:", error);
       })
       .then(function () {
-        return window.EternalCMS.read().then(function(content){
+        renderHero();
+        renderSocials();
+        return approved.then(function(content){
+          if (!content || !content.overrides.length) return;
+          var before = JSON.stringify(DATA);
           window.EternalCMS.applyKone(DATA, content);
-          renderHero();
-          renderSocials();
+          if (JSON.stringify(DATA) !== before) renderHero(); // Existing verified click handler is guarded.
         });
       });
   }
